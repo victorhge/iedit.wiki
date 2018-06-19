@@ -1,0 +1,76 @@
+Welcome to the iedit wiki!
+* Workarounds
+** Conflict with diff-hl-mode
+gyst commented 
+#+BEGIN_QUOTE
+Update: this workaround is nice for me, perhaps useful for somebody else. In my .emacs:
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+(add-hook 'iedit-mode-hook (lambda () (diff-hl-mode -1)))
+#+END_QUOTE
+#+BEGIN_QUOTE
+(add-hook 'iedit-mode-end-hook (lambda () (diff-hl-mode +1)))
+#+END_QUOTE
+
+
+** Exclude iedit changes from undo buffer
+TLINDEN commented on Nov 9, 2016
+#+BEGIN_QUOTE
+As far as I understand the docs and source, there's no such feature yet, I wrote the following work-around:
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+;; Keep buffer-undo-list as is while iedit is active, that is, as long
+
+#+END_QUOTE
+#+BEGIN_QUOTE
+;; as I am  inside iedit I can undo/redo  current occurences. However,
+
+#+END_QUOTE
+#+BEGIN_QUOTE
+;; if I leave iedit and issue  the undo command, ALL changes made with
+
+#+END_QUOTE
+#+BEGIN_QUOTE
+;; iedit  are undone,  whereas the  default behaviour  would be  to go
+
+#+END_QUOTE
+#+BEGIN_QUOTE
+;; through every change made iside iedit, which I hate.
+
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+;; iedit doesn't  provide a customizable  flag to configure  it's undo
+
+#+END_QUOTE
+#+BEGIN_QUOTE
+;; behavior, so, I modify it myself using defadvice.
+
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+(setq my-buffer-undo-list nil)
+
+#+END_QUOTE
+#+BEGIN_QUOTE
+(advice-add 'iedit-mode :before '(lambda (&rest args) ;; save current
+
+#+END_QUOTE
+#+BEGIN_QUOTE
+                                  (setq my-buffer-undo-list buffer-undo-list)))
+
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+(advice-add 'iedit-mode :after '(lambda (&rest args)  ;; restore previously saved
+
+#+END_QUOTE
+#+BEGIN_QUOTE
+                                  (setq buffer-undo-list my-buffer-undo-list)))
+#+END_QUOTE
+
+#+BEGIN_QUOTE
+Maybe this is of use for others, therefore I'm posting it here.
+#+END_QUOTE
