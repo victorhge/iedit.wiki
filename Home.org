@@ -1,7 +1,7 @@
 Welcome to the iedit wiki!
 * Workarounds
 ** Conflict with diff-hl-mode
-gyst commented 
+gyst commented (This is a problem of Emacs 25.1 ~ 26.1.  It is fixed in Emacs 26.2.)
 #+BEGIN_QUOTE
 Update: this workaround is nice for me, perhaps useful for somebody else. In my .emacs:
 #+END_QUOTE
