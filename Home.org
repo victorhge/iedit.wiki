@@ -52,27 +52,6 @@ It is quite handy.
 
 (define-key global-map (kbd "C-c C-;") 'vr-rename-refactor)
 
-(defun vr-get-files ()
-  "Get file list from a derived from from `compilation-mode'."
-  (or (derived-mode-p 'compilation-mode)
-	  (error "No compilation buffer."))
-  (let (files)
-	(save-excursion
-      (goto-char (point-min))
-      (while (with-demoted-errors "compilation-next-error: %S"
-               (compilation-next-error 1 'file)
-               t)
-		(push (expand-file-name (caar
-                     (compilation--loc->file-struct
-                      (compilation--message->loc
-                       (get-text-property (point) 'compilation-message)))))
-			  files)))))
-
-(defun vr-ggtags-file (symbol)
-  "Return a list of files from the Global buffer."
-  (interactive)
-  (vr-start-iedit (vr-get-files)))
-
 #+END_SRC
 
 * Workarounds
