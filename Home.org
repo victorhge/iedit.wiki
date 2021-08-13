@@ -9,31 +9,33 @@ It is quite handy.
   "Start occur form cscope buffer."
   (interactive)
   (with-current-buffer  cscope-output-buffer-name
-	(let (files
-		  bufs
-		  (symbol (cadr cscope-previous-user-search)))
-	  (save-excursion
-		(while (setq match (text-property-search-forward 'cscope-file nil nil))
-		  (push (prop-match-value match) files)))
-	  (delete-dups files)
-	  (or files (error "No file matched"))
-	  (quit-window)
-	  (vr-start-iedit files))))
-
-(defun vr-start-iedit (files)
-   "Start occur-edit-mode and iedit-mode from files."
-   (dolist (file files bufs)
-	 (push (find-file-noselect file) bufs))
-   (occur-1 symbol nil bufs "*refactor*")
-   (select-window (get-buffer-window "*refactor*"))
-   (occur-edit-mode)
-   (occur-next)
-   (iedit-mode))
-
+    (let (files
+          bufs
+          (symbol (cadr cscope-previous-user-search)))
+      (save-excursion
+        (if (>= emacs-major-version 27)
+            (while (setq match (text-property-search-forward 'cscope-file nil nil))
+              (add-to-list 'files (prop-match-value match)))
+          (let ((pos (point))
+                file)
+		   (while (and pos (< pos (point-max)))
+			 (setq file (get-text-property pos 'cscope-file))
+              (when file (add-to-list 'files file))
+              (setq pos (next-single-property-change pos 'cscope-file))))))
+      (or files (error "No file matched"))
+      (dolist (file files bufs)
+        (push (find-file-noselect file) bufs))
+      (quit-window)
+      (occur-1 symbol nil bufs "*refactor*")
+      (select-window (get-buffer-window "*refactor*"))
+      (occur-edit-mode)
+      (occur-next)
+      (iedit-mode)
+      )))
 (define-key cscope-list-entry-keymap ";" 'vr-occur-from-cscope)
 
 (defun vr-cscope-sentinel-advice (process event)
-  "Advice to start occur-edit-mode and iedit."
+  "docstring"
   (vr-occur-from-cscope)
   (advice-remove 'cscope-process-sentinel #'vr-cscope-sentinel-advice))
 
@@ -41,17 +43,15 @@ It is quite handy.
   "Rename the symbol at the point."
   (interactive "P")
   (let ((symbol
-		 (if (and mark-active
-				  (not (equal (mark) (point))))
-			 (buffer-substring-no-properties
+         (if (and mark-active
+                  (not (equal (mark) (point))))
+             (buffer-substring-no-properties
               (mark) (point))
-		   (thing-at-point 'symbol))))
-	(advice-add 'cscope-process-sentinel :after #'vr-cscope-sentinel-advice)
-	(cscope-find-this-symbol symbol)
-	))
-
+           (thing-at-point 'symbol))))
+    (advice-add 'cscope-process-sentinel :after #'vr-cscope-sentinel-advice)
+    (cscope-find-this-symbol symbol)
+    ))
 (define-key global-map (kbd "C-c C-;") 'vr-rename-refactor)
-
 #+END_SRC
 
 * Workarounds
