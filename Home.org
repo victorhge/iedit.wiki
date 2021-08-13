@@ -1,4 +1,80 @@
 Welcome to the iedit wiki!
+*  Tips
+** Rename refactoring
+I have a piece of code combining cscope, gtags, occur, iedit to rename symbol accoss multiple files.
+It is quite handy.
+#+BEGIN_SRC elisp
+(require 'xcscope)
+(defun vr-occur-from-cscope ()
+  "Start occur form cscope buffer."
+  (interactive)
+  (with-current-buffer  cscope-output-buffer-name
+	(let (files
+		  bufs
+		  (symbol (cadr cscope-previous-user-search)))
+	  (save-excursion
+		(while (setq match (text-property-search-forward 'cscope-file nil nil))
+		  (push (prop-match-value match) files)))
+	  (delete-dups files)
+	  (or files (error "No file matched"))
+	  (quit-window)
+	  (vr-start-iedit files))))
+
+(defun vr-start-iedit (files)
+   "Start occur-edit-mode and iedit-mode from files."
+   (dolist (file files bufs)
+	 (push (find-file-noselect file) bufs))
+   (occur-1 symbol nil bufs "*refactor*")
+   (select-window (get-buffer-window "*refactor*"))
+   (occur-edit-mode)
+   (occur-next)
+   (iedit-mode))
+
+(define-key cscope-list-entry-keymap ";" 'vr-occur-from-cscope)
+
+(defun vr-cscope-sentinel-advice (process event)
+  "Advice to start occur-edit-mode and iedit."
+  (vr-occur-from-cscope)
+  (advice-remove 'cscope-process-sentinel #'vr-cscope-sentinel-advice))
+
+(defun vr-rename-refactor (&optional arg)
+  "Rename the symbol at the point."
+  (interactive "P")
+  (let ((symbol
+		 (if (and mark-active
+				  (not (equal (mark) (point))))
+			 (buffer-substring-no-properties
+              (mark) (point))
+		   (thing-at-point 'symbol))))
+	(advice-add 'cscope-process-sentinel :after #'vr-cscope-sentinel-advice)
+	(cscope-find-this-symbol symbol)
+	))
+
+(define-key global-map (kbd "C-c C-;") 'vr-rename-refactor)
+
+(defun vr-get-files ()
+  "Get file list from a derived from from `compilation-mode'."
+  (or (derived-mode-p 'compilation-mode)
+	  (error "No compilation buffer."))
+  (let (files)
+	(save-excursion
+      (goto-char (point-min))
+      (while (with-demoted-errors "compilation-next-error: %S"
+               (compilation-next-error 1 'file)
+               t)
+		(push (expand-file-name (caar
+                     (compilation--loc->file-struct
+                      (compilation--message->loc
+                       (get-text-property (point) 'compilation-message)))))
+			  files)))))
+
+(defun vr-ggtags-file (symbol)
+  "Return a list of files from the Global buffer."
+  (interactive)
+  (vr-start-iedit (vr-get-files)))
+
+#+END_SRC
+
 * Workarounds
 ** Conflict with diff-hl-mode
 gyst commented (This is a problem of Emacs 25.1 ~ 26.1.  It is fixed in Emacs 26.2.)
